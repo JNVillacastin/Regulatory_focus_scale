@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Regulatory Focus Questionnaire (RFQ)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    :root {
+      --primary: #4A90E2;
+      --secondary: #F5F7FA;
+      --accent: #50E3C2;
+      --text: #333;
+      --transition: 0.3s ease-in-out;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background: var(--secondary);
+      color: var(--text);
+      max-width: 650px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    .page {
+      display: none;
+      animation: fade 0.5s;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    h2, h3 {
+      text-align: center;
+      color: var(--primary);
+    }
+
+    button {
+      background: var(--primary);
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+      transition: var(--transition);
+      font-size: 1rem;
+    }
+
+    button:hover {
+      background: var(--accent);
+    }
+
+    .question {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      transition: var(--transition);
+    }
+
+    .question:hover {
+      transform: scale(1.01);
+    }
+
+    input[type="radio"] {
+      transform: scale(1.3);
+      margin: 8px;
+    }
+
+    @keyframes fade {
+      from { opacity: 0; transform: scale(0.98);}
+      to { opacity: 1; transform: scale(1);}
+    }
+
+    /* Progress bar */
+    .progress-container {
+      background: #ddd;
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      height: 15px;
+    }
+
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.4s ease;
+    }
+
+    /* Mobile Responsiveness */
+    @media (max-width: 600px) {
+      body { padding: 15px; }
+      .question { font-size: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Progress -->
+<div class="progress-container">
+  <div id="progressBar" class="progress-bar"></div>
+</div>
+
+<!-- Intro Page -->
+<div id="page1" class="page active">
+  <h2>Welcome to the RFQ</h2>
+  <p>This questionnaire measures whether you are more responsive to <b>gains</b> (Promotion Focus) or <b>loss avoidance</b> (Prevention Focus).</p>
+  <p>There are 11 questions. Estimated time: 2 minutes.</p>
+  <button onclick="nextPage(1)">Start</button>
+</div>
+
+<!-- Questions Page -->
+<div id="page2" class="page">
+  <h3>Rate from 1 (Never) to 5 (Very Often/True)</h3>
+  <form id="rfqForm">
+    <!-- Questions will be auto-generated -->
+  </form>
+  <button onclick="calculateResults()">Finish</button>
+</div>
+
+<!-- Results Page -->
+<div id="page3" class="page">
+  <h2>Your Results</h2>
+  <p id="results"></p>
+  <h3>Interpretation</h3>
+  <p id="interpretation"></p>
+  <button onclick="resetQuiz()">Reset</button>
+</div>
+
+<script>
+  const questions = [
+    "Compared to most people, are you typically unable to get what you want out of life?",
+    "Growing up, would you ever “cross the line” by doing things your parents wouldn't tolerate?",
+    "Have you accomplished things that got you 'psyched' to work harder?",
+    "Did you often get on your parents’ nerves while growing up?",
+    "How often did you obey rules set by your parents?",
+    "Growing up, did you act in ways your parents thought were objectionable?",
+    "Do you often do well at different things that you try?",
+    "Has being careless ever gotten you into trouble?",
+    "Do you often underperform on important goals?",
+    "I feel like I have made progress toward being successful in life.",
+    "Few activities capture my interest or motivate me."
+  ];
+
+  // Generate question blocks
+  const form = document.getElementById("rfqForm");
+  questions.forEach((q, i) => {
+    form.innerHTML += `
+      <div class="question">
+        <strong>Q${i + 1}.</strong> ${q}<br>
+        ${[1,2,3,4,5].map(n => 
+          `<input type="radio" name="Q${i + 1}" value="${n}">${n}`
+        ).join(' ')}
+      </div>`;
+  });
+
+  function nextPage(pg) {
+    document.querySelector(`#page${pg}`).classList.remove("active");
+    document.querySelector(`#page${pg+1}`).classList.add("active");
+    updateProgress(pg === 1 ? 10 : 90);
+  }
+
+  function updateProgress(percent) {
+    document.getElementById("progressBar").style.width = percent + "%";
+  }
+
+  function calculateResults() {
+    const get = q => parseInt(document.forms.rfqForm[q].value);
+
+    // Check inputs
+    for (let i = 1; i <= 11; i++) {
+      if (!document.forms.rfqForm[`Q${i}`].value) {
+        alert("Please answer all questions.");
+        return;
+      }
+    }
+
+    const Promotion = ((6 - get("Q1")) + get("Q3") + get("Q7") + (6 - get("Q9")) + get("Q10") + (6 - get("Q11"))) / 6;
+    const Prevention = ((6 - get("Q2")) + (6 - get("Q4")) + get("Q5") + (6 - get("Q6")) + (6 - get("Q8"))) / 5;
+    const RF = Promotion - Prevention;
+
+    document.getElementById("results").innerHTML =
+      `<b>Promotion Score:</b> ${Promotion.toFixed(2)}<br>
+       <b>Prevention Score:</b> ${Prevention.toFixed(2)}<br>
+       <b>RF (Promotion – Prevention):</b> ${RF.toFixed(2)}`;
+
+    let msg = "";
+    if (RF > 0.2) msg = "You are more <b>Promotion-Focused</b> (motivated by gains and achievements). Gain-framed messages are more persuasive.";
+    else if (RF < -0.2) msg = "You are more <b>Prevention-Focused</b> (motivated by avoiding risks/losses). Loss-framed messages work better.";
+    else msg = "You are relatively <b>Balanced</b> between Promotion and Prevention focus.";
+
+    document.getElementById("interpretation").innerHTML = msg;
+    updateProgress(100);
+    document.querySelector("#page2").classList.remove("active");
+    document.querySelector("#page3").classList.add("active");
+  }
+
+  function resetQuiz() {
+    document.getElementById("rfqForm").reset();
+    document.querySelector("#page3").classList.remove("active");
+    document.querySelector("#page1").classList.add("active");
+    updateProgress(0);
+  }
+
+</script>
+
+</body>
+</html>
